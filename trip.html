@@ -98,14 +98,14 @@
 <body>
 <header class="app-header">
   <div class="header-left">
-    <a href="landing.html" class="header-logo">
+    <a href="index.html" class="header-logo">
       <div class="logo-mark">S</div>
       <span class="logo-name">Stopover</span>
     </a>
     <div class="header-divider"></div>
-    <a href="landing.html" class="header-home-link">Home</a>
+    <a href="index.html" class="header-home-link">Home</a>
   </div>
-  <a href="index.html" class="header-share-btn" style="text-decoration:none">Plan your own →</a>
+  <a href="planner.html" class="header-share-btn" style="text-decoration:none">Plan your own →</a>
 </header>
 
 <div id="trip-root"></div>
@@ -132,7 +132,7 @@ if (!raw) {
     <div style="font-size:40px;margin-bottom:16px">🗺</div>
     <div style="font-size:20px;font-weight:700;color:var(--text);margin-bottom:10px">No itinerary found</div>
     <p style="color:var(--text-muted);font-size:14px;line-height:1.6">This link is missing trip data. Ask the person who shared it to copy the link again from Stopover.</p>
-    <a href="index.html" style="display:inline-block;margin-top:20px;background:var(--color-amber);color:var(--color-ink);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.06em;text-transform:uppercase;padding:14px 24px;border-radius:2px;text-decoration:none">Plan a trip →</a>
+    <a href="planner.html" style="display:inline-block;margin-top:20px;background:var(--color-amber);color:var(--color-ink);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.06em;text-transform:uppercase;padding:14px 24px;border-radius:2px;text-decoration:none">Plan a trip →</a>
   </div>`;
 } else {
   let decoded;
@@ -289,7 +289,7 @@ function renderTrip(decoded) {
 
   <div class="trip-cta">
     <p style="color:var(--text-muted);font-size:13px;margin-bottom:16px">Want to customise this route or plan your own?</p>
-    <a href="index.html" class="trip-cta-btn">Open in Stopover →</a>
+    <a href="planner.html" class="trip-cta-btn">Open in Stopover →</a>
   </div>
 
   </div>`;
