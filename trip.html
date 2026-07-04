@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stopover — Shared itinerary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  /* trip-specific styles — tokens come from app.css */
+  .trip-hero { padding: 48px 32px 32px; max-width: 720px; margin: 0 auto; }
+  .trip-hero-label { font-family:'Inter',sans-serif; font-size:12px; font-weight:500; letter-spacing:.1em; color:var(--color-ink-soft); text-transform:uppercase; margin-bottom:12px; }
+  .trip-hero-title { font-family:'Barlow Condensed',sans-serif; font-size:64px; font-weight:700; color:var(--color-paper); letter-spacing:-.02em; margin-bottom:8px; line-height:1; }
+  .trip-hero-sub { font-size:16px; color:var(--color-paper-dim); }
+  .trip-hero-meta { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+  .trip-hero-chip { font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; letter-spacing:.06em; color:var(--color-paper-dim); background:var(--color-ink-mid); border:1px solid rgba(217,213,201,.14); border-radius:2px; padding:5px 10px; }
+
+  .trip-body { max-width:720px; margin:0 auto; padding:0 32px 80px; }
+
+  .trip-sep { display:flex; align-items:center; gap:12px; margin:24px 0 16px; }
+  .trip-sep-line { flex:1; height:1px; background:var(--color-ink-mid); }
+  .trip-sep-label { font-family:'Inter',sans-serif; font-size:12px; font-weight:500; letter-spacing:.1em; color:var(--color-ink-soft); text-transform:uppercase; white-space:nowrap; }
+
+  .trip-leg { background:var(--color-ink-mid); border:1px solid rgba(217,213,201,.08); border-left:3px solid var(--color-amber); border-radius:4px; margin-bottom:8px; overflow:hidden; }
+  .trip-leg.mode-train,.trip-leg.mode-bus { border-left-color:var(--color-teal); }
+  .trip-leg.mode-rideshare { border-left-color:#c084fc; }
+  .trip-leg.mode-private   { border-left-color:var(--color-rust); }
+  .trip-leg.mode-metro,.trip-leg.mode-transit { border-left-color:#60a5fa; }
+
+  .trip-leg-head { display:flex; justify-content:space-between; align-items:center; padding:16px 20px 12px; border-bottom:1px solid rgba(217,213,201,.06); gap:12px; flex-wrap:wrap; }
+  .trip-leg-route { display:flex; align-items:center; gap:8px; }
+  .trip-leg-airport { font-family:'Barlow Condensed',sans-serif; font-size:28px; font-weight:700; color:var(--color-paper); letter-spacing:-.02em; }
+  .trip-leg-arr    { font-family:'Barlow Condensed',sans-serif; font-size:28px; font-weight:700; color:var(--color-paper); letter-spacing:-.02em; }
+  .trip-leg-arrow  { color:var(--color-ink-soft); font-size:16px; }
+  .trip-leg-price  { font-family:'Barlow Condensed',sans-serif; font-size:28px; font-weight:700; color:var(--color-amber); letter-spacing:-.02em; flex-shrink:0; }
+
+  .trip-mode-badge { display:inline-block; font-family:'Barlow Condensed',sans-serif; font-size:11px; font-weight:700; letter-spacing:.1em; border-radius:2px; padding:4px 8px; text-transform:uppercase; }
+  .trip-mode-badge.flight   { background:rgba(232,163,61,.12);  color:var(--color-amber); border:1px solid rgba(232,163,61,.28); }
+  .trip-mode-badge.bus      { background:rgba(61,122,110,.12);  color:var(--color-teal);  border:1px solid rgba(61,122,110,.28); }
+  .trip-mode-badge.train    { background:rgba(61,122,110,.12);  color:var(--color-teal);  border:1px solid rgba(61,122,110,.28); }
+  .trip-mode-badge.rideshare{ background:rgba(192,132,252,.1);  color:#c084fc;            border:1px solid rgba(192,132,252,.28); }
+  .trip-mode-badge.metro,.trip-mode-badge.transit { background:rgba(96,165,250,.1); color:#60a5fa; border:1px solid rgba(96,165,250,.28); }
+  .trip-mode-badge.private  { background:rgba(139,58,58,.15);   color:#d97c7c;            border:1px solid rgba(139,58,58,.28); }
+
+  .trip-leg-body { padding:12px 20px 16px; }
+  .trip-leg-times { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+  .trip-leg-time      { font-family:'JetBrains Mono',monospace; font-size:20px; font-weight:600; color:var(--color-paper); letter-spacing:.02em; }
+  .trip-leg-time-city { font-size:12px; color:var(--color-paper-dim); margin-top:2px; }
+  .trip-leg-dur       { text-align:center; }
+  .trip-leg-dur-val   { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--color-ink-soft); letter-spacing:.02em; }
+  .trip-leg-carrier   { font-size:14px; color:var(--color-paper-dim); margin-bottom:8px; }
+  .trip-leg-reason    { font-size:14px; color:var(--color-ink-soft); border-left:2px solid rgba(217,213,201,.18); padding-left:12px; line-height:1.5; font-style:italic; }
+  .trip-leg-reason.warn { border-left-color:var(--color-danger); color:#e07070; }
+
+  .trip-leg-book { display:block; text-align:center; background:var(--color-amber); color:var(--color-ink); font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:16px; letter-spacing:.06em; text-transform:uppercase; border:none; padding:16px; cursor:pointer; text-decoration:none; transition:background .15s; }
+  .trip-leg-book:hover { background:var(--color-amber-dim); }
+
+  .trip-event { background:rgba(232,163,61,.05); border:1px solid rgba(232,163,61,.2); border-left:3px solid var(--color-amber); border-radius:4px; padding:16px 20px; margin-bottom:8px; }
+  .trip-event-badge { font-family:'Barlow Condensed',sans-serif; font-size:11px; font-weight:700; letter-spacing:.1em; color:var(--color-amber); text-transform:uppercase; margin-bottom:6px; }
+  .trip-event-name  { font-family:'Barlow Condensed',sans-serif; font-size:20px; font-weight:700; color:var(--color-paper); margin-bottom:4px; letter-spacing:-.01em; }
+  .trip-event-meta  { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--color-amber); letter-spacing:.02em; }
+
+  .trip-hotel { background:var(--color-ink-mid); border:1px solid rgba(217,213,201,.08); border-left:3px solid var(--color-paper-dim); border-radius:4px; padding:16px 20px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+  .trip-hotel-name  { font-family:'Barlow Condensed',sans-serif; font-size:20px; font-weight:700; color:var(--color-paper); margin-bottom:3px; letter-spacing:-.01em; }
+  .trip-hotel-area  { font-size:14px; color:var(--color-paper-dim); margin-bottom:6px; }
+  .trip-hotel-stars { font-size:12px; color:var(--color-amber); }
+  .trip-hotel-price { text-align:right; flex:none; }
+  .trip-hotel-ppn   { font-family:'Barlow Condensed',sans-serif; font-size:28px; font-weight:700; color:var(--color-amber); letter-spacing:-.02em; }
+  .trip-hotel-total { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--color-ink-soft); letter-spacing:.02em; }
+  .trip-hotel-book  { margin-top:8px; display:inline-block; background:var(--color-amber); color:var(--color-ink); font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:14px; letter-spacing:.06em; text-transform:uppercase; border-radius:2px; padding:8px 16px; text-decoration:none; transition:background .15s; }
+  .trip-hotel-book:hover { background:var(--color-amber-dim); }
+
+  .trip-total { background:var(--color-ink-mid); border:1px solid rgba(217,213,201,.1); border-radius:4px; padding:24px; display:flex; justify-content:space-between; align-items:center; margin-top:24px; gap:16px; flex-wrap:wrap; }
+  .trip-total-label { font-family:'Inter',sans-serif; font-size:12px; font-weight:500; letter-spacing:.08em; color:var(--color-ink-soft); text-transform:uppercase; margin-bottom:4px; }
+  .trip-total-val   { font-family:'Barlow Condensed',sans-serif; font-size:40px; font-weight:700; color:var(--color-amber); letter-spacing:-.02em; }
+
+  .trip-cta { text-align:center; margin-top:32px; }
+  .trip-cta-btn { display:inline-block; background:var(--color-amber); color:var(--color-ink); font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:16px; letter-spacing:.06em; text-transform:uppercase; border-radius:2px; padding:16px 32px; text-decoration:none; transition:background .15s; }
+  .trip-cta-btn:hover { background:var(--color-amber-dim); }
+
+  .trip-error { max-width:440px; margin:80px auto; text-align:center; padding:0 24px; }
+
+  @media (max-width:600px) {
+    .trip-hero { padding:32px 16px 24px; }
+    .trip-body  { padding:0 16px 64px; }
+    .trip-hero-title { font-size:40px; }
+    .trip-leg-head { padding:12px 16px 10px; }
+    .trip-leg-body { padding:10px 16px 14px; }
+    .trip-leg-book { font-size:14px; padding:14px; }
+    .trip-hotel { flex-direction:column; }
+    .trip-hotel-price { text-align:left; }
+    .trip-total { flex-direction:column; align-items:flex-start; }
+  }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-left">
+    <a href="landing.html" class="header-logo">
+      <div class="logo-mark">S</div>
+      <span class="logo-name">Stopover</span>
+    </a>
+    <div class="header-divider"></div>
+    <a href="landing.html" class="header-home-link">Home</a>
+  </div>
+  <a href="index.html" class="header-share-btn" style="text-decoration:none">Plan your own →</a>
+</header>
+
+<div id="trip-root"></div>
+
+<script type="module">
+import {
+  getAirport, getLeg, getHotel, getLocal,
+  getLegReason, getHotelReason, getLocalReason,
+  decodeTripState,
+} from './js/data.js';
+
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmt = n => '£' + Math.round(n || 0).toLocaleString();
+const starsStr = n => '★'.repeat(Math.max(0,n)) + '☆'.repeat(Math.max(0,5-n));
+const modeIcon = m => ({ flight:'✈', bus:'🚌', train:'🚄', rideshare:'🚗', metro:'🚇', transit:'🚇', private:'🚘' }[m] || '✈');
+
+const root = document.getElementById('trip-root');
+
+const urlParams = new URLSearchParams(location.search);
+const raw = urlParams.get('trip');
+
+if (!raw) {
+  root.innerHTML = `<div class="trip-error">
+    <div style="font-size:40px;margin-bottom:16px">🗺</div>
+    <div style="font-size:20px;font-weight:700;color:var(--text);margin-bottom:10px">No itinerary found</div>
+    <p style="color:var(--text-muted);font-size:14px;line-height:1.6">This link is missing trip data. Ask the person who shared it to copy the link again from Stopover.</p>
+    <a href="index.html" style="display:inline-block;margin-top:20px;background:var(--color-amber);color:var(--color-ink);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.06em;text-transform:uppercase;padding:14px 24px;border-radius:2px;text-decoration:none">Plan a trip →</a>
+  </div>`;
+} else {
+  let decoded;
+  try { decoded = decodeTripState(raw); } catch(_) {}
+  if (!decoded) {
+    root.innerHTML = `<div class="trip-error">
+      <div style="font-size:40px;margin-bottom:16px">⚠️</div>
+      <div style="font-size:20px;font-weight:700;color:var(--text);margin-bottom:10px">Couldn't decode itinerary</div>
+      <p style="color:var(--text-muted);font-size:14px;line-height:1.6">The link may be incomplete. Ask your travel companion to share it again.</p>
+    </div>`;
+  } else {
+    renderTrip(decoded);
+  }
+}
+
+function renderTrip(decoded) {
+  const origin      = decoded.o || 'LHR';
+  const destination = decoded.d || origin;
+  const roundTrip   = decoded.r === 1;
+  const travelers   = decoded.t || 1;
+  const priority    = decoded.p ?? 1;
+  const stops = (decoded.s || []).map(s => ({
+    code: s.c, nights: s.n,
+    event: s.e ? { name:s.e.n, venue:s.e.v, date:s.e.d, time:s.e.t } : null,
+  }));
+
+  const PRIO_LABELS = ['Cheapest', 'Balanced', 'Luxury'];
+  const allNodes = [origin, ...stops.map(s => s.code), ...(roundTrip ? [destination] : [])];
+  const legs = allNodes.slice(0,-1).map((from, i) => {
+    const to  = allNodes[i+1];
+    const leg = getLeg(from, to, priority);
+    leg._nextEvent = stops.find(s => s.code === to)?.event || null;
+    return leg;
+  });
+
+  let legTotal   = legs.reduce((s,l) => s + l.price, 0);
+  let hotelTotal = stops.reduce((s, stop) => {
+    const h = getHotel(stop.code, priority, stop.nights);
+    return s + (h ? h.totalPrice : 0);
+  }, 0);
+  const ppTotal = legTotal + hotelTotal;
+  const grandTotal = ppTotal * travelers;
+
+  const originApt = getAirport(origin);
+  const destApt   = getAirport(destination);
+  const cityNames = stops.map(s => getAirport(s.code).city).join(' · ');
+
+  let html = `
+    <div class="trip-hero">
+      <div class="trip-hero-label">Shared itinerary</div>
+      <div class="trip-hero-title">${esc(originApt.city)} → ${esc(stops[stops.length-1] ? getAirport(stops[stops.length-1].code).city : destApt.city)}</div>
+      <div class="trip-hero-sub">${esc(cityNames)}</div>
+      <div class="trip-hero-meta">
+        <div class="trip-hero-chip">${PRIO_LABELS[priority]}</div>
+        <div class="trip-hero-chip">${travelers} traveller${travelers>1?'s':''}</div>
+        <div class="trip-hero-chip">${stops.reduce((s,st) => s + st.nights, 0)} nights</div>
+        <div class="trip-hero-chip">${legs.length} leg${legs.length>1?'s':''}</div>
+        ${roundTrip ? '<div class="trip-hero-chip">Return</div>' : ''}
+      </div>
+    </div>
+    <div class="trip-body">`;
+
+  legs.forEach((leg, i) => {
+    const from   = allNodes[i];
+    const to     = allNodes[i+1];
+    const toStop = stops.find(s => s.code === to);
+    const reason = getLegReason(leg, priority, leg._nextEvent);
+    const hasWarn = reason.includes('⚠');
+    const dayTag = leg.arrDay === 1 ? '<span style="font-size:12px;color:var(--amber)">+1</span>' : '';
+
+    html += `<div class="trip-sep">
+      <div class="trip-sep-line"></div>
+      <div class="trip-sep-label">${esc(getAirport(from).city)} → ${esc(getAirport(to).city)}</div>
+      <div class="trip-sep-line"></div>
+    </div>
+    <div class="trip-leg">
+      <div class="trip-leg-head">
+        <div class="trip-leg-route">
+          <span class="trip-mode-badge ${esc(leg.mode)}">${modeIcon(leg.mode)} ${esc(leg.mode)}</span>
+          <span class="trip-leg-airport">${esc(leg.from)}</span>
+          <span class="trip-leg-arrow">→</span>
+          <span class="trip-leg-arr">${esc(leg.to)}</span>
+        </div>
+        <div class="trip-leg-price">${fmt(leg.price)}<span style="font-size:14px;color:var(--text-dim)"> pp</span></div>
+      </div>
+      <div class="trip-leg-body">
+        <div class="trip-leg-times">
+          <div>
+            <div class="trip-leg-time">${esc(leg.dep)}</div>
+            <div class="trip-leg-time-city">${esc(getAirport(leg.from).city)}</div>
+          </div>
+          <div class="trip-leg-dur">
+            <div class="trip-leg-dur-val">${esc(leg.dur)}</div>
+            <div style="font-size:10px;color:var(--text-dim);margin-top:2px">${leg.stops > 0 ? leg.stops+' stop via '+esc(leg.via||'') : 'direct'}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="trip-leg-time">${esc(leg.arr)} ${dayTag}</div>
+            <div class="trip-leg-time-city">${esc(getAirport(leg.to).city)}</div>
+          </div>
+        </div>
+        <div class="trip-leg-carrier">${esc(leg.carrier)}</div>
+        <div class="trip-leg-reason ${hasWarn?'warn':''}">${reason}</div>
+      </div>
+      <a class="trip-leg-book" href="#" onclick="return false">Book via ${esc(leg.partner)} →</a>
+    </div>`;
+
+    if (toStop?.event) {
+      const ev = toStop.event;
+      const dateStr = ev.date
+        ? new Date(ev.date+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})
+        : '';
+      const local = getLocal(toStop.code, ev.venue, priority);
+      html += `<div class="trip-event">
+        <div class="trip-event-badge">🎫 Event</div>
+        <div class="trip-event-name">${esc(ev.name)}</div>
+        <div class="trip-event-meta">${dateStr}${ev.time?' · '+esc(ev.time):''} · ${esc(ev.venue)}</div>
+        ${local ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(217,213,201,.1);font-size:12px;color:var(--text-dim)">
+          Transfer: ${esc(local.label||local.mode)} · ${fmt(local.price)} pp · ${esc(local.dur||'')}
+        </div>` : ''}
+      </div>`;
+    }
+
+    if (toStop?.nights > 0) {
+      const hotel = getHotel(to, priority, toStop.nights);
+      if (hotel) {
+        html += `<div class="trip-hotel">
+          <div>
+            <div class="trip-hotel-name">${esc(hotel.name)}</div>
+            <div class="trip-hotel-area">${esc(hotel.area)}</div>
+            <div class="trip-hotel-stars">${starsStr(hotel.stars)} <span style="color:var(--text-dim)">${hotel.rating}★</span></div>
+          </div>
+          <div class="trip-hotel-price">
+            <div class="trip-hotel-ppn">${fmt(hotel.ppn)}</div>
+            <div class="trip-hotel-total">/night · ${toStop.nights}n</div>
+            <div class="trip-hotel-total" style="color:var(--text-muted)">${fmt(hotel.totalPrice)} pp total</div>
+            <a class="trip-hotel-book" href="#" onclick="return false">Book via ${esc(hotel.partner)} →</a>
+          </div>
+        </div>`;
+      }
+    }
+  });
+
+  html += `<div class="trip-total">
+    <div>
+      <div class="trip-total-label">Estimated total</div>
+      <div class="trip-total-val">${fmt(grandTotal)}</div>
+      ${travelers > 1 ? `<div style="font-size:11px;color:var(--text-dim);margin-top:4px">${fmt(ppTotal)} per person × ${travelers}</div>` : ''}
+    </div>
+    <div style="text-align:right">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim);margin-bottom:4px">${PRIO_LABELS[priority]} · ${stops.reduce((s,st)=>s+st.nights,0)} nights</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-dim)">${legs.length} transport leg${legs.length>1?'s':''} + ${stops.filter(s=>s.nights>0).length} stay${stops.filter(s=>s.nights>0).length>1?'s':''}</div>
+    </div>
+  </div>
+
+  <div class="trip-cta">
+    <p style="color:var(--text-muted);font-size:13px;margin-bottom:16px">Want to customise this route or plan your own?</p>
+    <a href="index.html" class="trip-cta-btn">Open in Stopover →</a>
+  </div>
+
+  </div>`;
+
+  root.innerHTML = html;
+}
+</script>
+</body>
+</html>
