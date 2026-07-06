@@ -70,7 +70,7 @@ export default function PlanPage() {
       if (kind === 'stay')  return b + `;color:#5a7180;border:1px solid rgba(13,34,51,.3)`;
       return b + `;color:#052824;background:#17c3b2`;
     }
-    function modeIcon(code: string) { return code === 'FLT' ? 'plane' : code === 'RAIL' ? 'train' : code === 'BUS' ? 'bus' : code === 'METRO' ? 'metro' : (code === 'UBER' || code === 'TAXI') ? 'car' : 'bus'; }
+    function modeIcon(code: string) { return code === 'FLT' ? 'plane' : code === 'RAIL' ? 'train' : code === 'BUS' ? 'bus' : code === 'METRO' ? 'metro' : (code === 'UBER' || code === 'LYFT' || code === 'TAXI') ? 'car' : 'bus'; }
     function stayIcon(code: string) { return code === 'BNB' ? 'home' : 'bed'; }
 
     function why(kind: string, opt: Record<string, unknown>, priority: number) {
@@ -120,7 +120,8 @@ export default function PlanPage() {
         { code: 'METRO',   kind: 'local', name: 'Metro',           partner: 'Citymapper', detail: '2 changes · ~' + (30 + ci * 3) + ' min', price: 2 + (d % 2) },
         { code: 'BUS',     kind: 'local', name: 'Public bus',       partner: 'Citymapper', detail: '1 route · ~' + (45 + ci * 4) + ' min',   price: 3 + (d % 3) },
         { code: 'SHUTTLE', kind: 'local', name: 'Match shuttle',    partner: 'FIFA',       detail: 'official · ~' + (28 + ci * 2) + ' min',  price: 11 + (d % 4) },
-        { code: 'UBER',    kind: 'local', name: 'Uber / rideshare', partner: 'Uber',       detail: 'door to door · ~' + (18 + ci * 2) + ' min', price: 19 + ci * 3 },
+        { code: 'UBER',    kind: 'local', name: 'Uber',             partner: 'Uber',       detail: 'door to door · ~' + (18 + ci * 2) + ' min', price: 19 + ci * 3 },
+        { code: 'LYFT',    kind: 'local', name: 'Lyft',             partner: 'Lyft',       detail: 'door to door · ~' + (19 + ci * 2) + ' min', price: 21 + ci * 3 },
         { code: 'TAXI',    kind: 'local', name: 'Street taxi',      partner: 'inDrive',    detail: 'door to door · ~' + (20 + ci * 2) + ' min', price: 27 + ci * 3 },
       ];
       arr.sort((a, b) => a.price - b.price);
@@ -136,6 +137,58 @@ export default function PlanPage() {
     function selIdx(key: string) {
       const ov = S.overrides[key];
       return ov != null ? ov : [0, 2, 3][S.priority];
+    }
+
+    // ── DEEP LINKS ────────────────────────────────────────────────────────────────
+    function getBookingUrl(key: string, partnerOverride?: string): string {
+      const enc = encodeURIComponent;
+      const partner = partnerOverride ?? optionsFor(key)[selIdx(key)].partner;
+
+      if (key[0] === 'm') {
+        const idx = parseInt(key.slice(1), 10);
+        const from = S.stops[idx], to = S.stops[idx + 1];
+        const n = S.groupSize;
+        if (partner === 'Skyscanner')
+          return `https://www.skyscanner.com/transport/flights/${enc(from.code)}/${enc(to.code)}/?adults=${n}&currency=USD`;
+        if (partner === 'Trainline')
+          return `https://www.thetrainline.com/search?from=${enc(from.name)}&to=${enc(to.name)}&numPassengers=${n}`;
+        if (partner === 'FlixBus')
+          return `https://shop.flixbus.com/search?departureCity=${enc(from.name)}&arrivalCity=${enc(to.name)}`;
+        return `https://www.skyscanner.com/transport/flights/${enc(from.code)}/${enc(to.code)}/?adults=${n}`;
+      }
+
+      if (key[0] === 's') {
+        const idx = parseInt(key.slice(1), 10);
+        const city = S.stops[idx];
+        const n = S.groupSize;
+        if (partner === 'Booking.com')
+          return `https://www.booking.com/searchresults.html?ss=${enc(city.name)}&no_rooms=1&group_adults=${n}`;
+        if (partner === 'Airbnb')
+          return `https://www.airbnb.com/s/${enc(city.name)}/homes?adults=${n}`;
+        if (partner === 'Hostelworld')
+          return `https://www.hostelworld.com/pwa/hostelworld/properties?q=${enc(city.name)}&numberOfGuests=${n}`;
+        return `https://www.booking.com/searchresults.html?ss=${enc(city.name)}&no_rooms=1&group_adults=${n}`;
+      }
+
+      if (key[0] === 'e') {
+        const parts = key.slice(1).split('_');
+        const ci = parseInt(parts[0], 10), ei = parseInt(parts[1], 10);
+        const city = S.stops[ci];
+        const ev = (city.events || [])[ei];
+        const venue = ev ? ev.venue : city.name;
+        const dest = enc(venue + ', ' + city.name);
+        if (partner === 'Uber')
+          return `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[formatted_address]=${dest}`;
+        if (partner === 'Lyft')
+          return `https://lyft.com/ride?id=lyft&destination[address]=${dest}`;
+        if (partner === 'Citymapper')
+          return `https://citymapper.com/directions?endname=${enc(venue)}&endaddress=${dest}`;
+        if (partner === 'FIFA')
+          return 'https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/match-centre';
+        return `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[formatted_address]=${dest}`;
+      }
+
+      return '#';
     }
 
     // ── COMPUTE ───────────────────────────────────────────────────────────────────
@@ -428,9 +481,10 @@ export default function PlanPage() {
               <span style="${tagStr(r.kind as string)}">${icon(r.kind === 'stay' ? stayIcon(r.code as string) : modeIcon(r.code as string), 17, null, 2)}</span>
               <div><div style="font-weight:600;font-size:15px;color:#0d2233">${esc(r.title as string)}</div><div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#5a7180;margin-top:2px">${esc(r.detail as string)}</div></div>
             </div>
-            <div style="display:flex;align-items:center;gap:16px;flex:none">
+            <div style="display:flex;align-items:center;gap:10px;flex:none">
               <div style="text-align:right"><div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;color:#0d2233">${esc(r.price as string)}</div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:#90a4b0">${esc(r.priceSub as string)}</div></div>
-              <button data-action="open-modal" data-key="${esc(r.key as string)}" style="display:inline-flex;align-items:center;gap:6px;background:#17c3b2;color:#052824;border:none;padding:9px 15px;border-radius:8px;font-family:'Inter',sans-serif;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.1)">Book via ${esc(r.partner as string)}</button>
+              <a href="${esc(getBookingUrl(r.key as string))}" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:5px;background:#17c3b2;color:#052824;border:none;padding:9px 14px;border-radius:8px;font-family:'Inter',sans-serif;font-weight:600;font-size:13px;text-decoration:none;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.1)">Book via ${esc(r.partner as string)} <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+              <button data-action="open-modal" data-key="${esc(r.key as string)}" style="background:transparent;border:1px solid rgba(13,34,51,.22);color:#5a7180;padding:8px 12px;border-radius:8px;font-family:'Inter',sans-serif;font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap">Change</button>
             </div>
           </div>
           <div style="display:flex;align-items:flex-start;gap:7px;margin:9px 0 0;padding-left:2px">
@@ -597,22 +651,28 @@ export default function PlanPage() {
                        : t === 's' ? (nn > 0 ? fmt(o.price * nn) + ' total · ' + o.partner : o.partner)
                        : 'round trip · via ' + o.partner;
         const detail = t === 'm' ? (o as unknown as { dur: string }).dur + ' · ' + o.detail : o.detail + (oi === 0 && t === 'e' ? ' · cheapest' : '');
-        return `<button data-action="choose-option" data-key="${esc(key)}" data-oi="${oi}" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;background:${isSel ? 'rgba(23,195,178,.14)' : '#fff'};cursor:pointer;border:${isSel ? '1.5px solid #17c3b2' : '1px solid rgba(13,34,51,.14)'};border-radius:11px;padding:14px 16px;font-family:'Inter',sans-serif;color:#0d2233">
-      <div style="display:flex;align-items:center;gap:12px;min-width:0">
-        <span style="${tagStr(kind)}">${icon(kind === 'stay' ? stayIcon(o.code) : modeIcon(o.code), 16, null, 2)}</span>
-        <div style="min-width:0;text-align:left">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-weight:600;font-size:15px">${esc(o.name)}</span>
-            ${isSel ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.08em;color:#052824;background:#17c3b2;padding:2px 6px;border-radius:4px">SELECTED</span>` : ''}
+        const optUrl = getBookingUrl(key, o.partner);
+        return `<div style="display:flex;flex-direction:column;gap:0;border:${isSel ? '1.5px solid #17c3b2' : '1px solid rgba(13,34,51,.14)'};border-radius:11px;overflow:hidden">
+      <button data-action="choose-option" data-key="${esc(key)}" data-oi="${oi}" style="display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;background:${isSel ? 'rgba(23,195,178,.14)' : '#fff'};cursor:pointer;border:none;padding:14px 16px;font-family:'Inter',sans-serif;color:#0d2233">
+        <div style="display:flex;align-items:center;gap:12px;min-width:0">
+          <span style="${tagStr(kind)}">${icon(kind === 'stay' ? stayIcon(o.code) : modeIcon(o.code), 16, null, 2)}</span>
+          <div style="min-width:0;text-align:left">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="font-weight:600;font-size:15px">${esc(o.name)}</span>
+              ${isSel ? `<span style="font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.08em;color:#052824;background:#17c3b2;padding:2px 6px;border-radius:4px">SELECTED</span>` : ''}
+            </div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#5a7180;margin-top:3px">${esc(detail)}</div>
           </div>
-          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#5a7180;margin-top:3px">${esc(detail)}</div>
         </div>
-      </div>
-      <div style="text-align:right;flex:none">
-        <div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:17px">${fmt(o.price)}</div>
-        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#7d93a0;margin-top:2px">${esc(priceSub)}</div>
-      </div>
-    </button>`;
+        <div style="text-align:right;flex:none">
+          <div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:17px">${fmt(o.price)}</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#7d93a0;margin-top:2px">${esc(priceSub)}</div>
+        </div>
+      </button>
+      <a href="${esc(optUrl)}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:6px;background:${isSel ? 'rgba(23,195,178,.1)' : 'rgba(13,34,51,.04)'};border-top:1px solid ${isSel ? 'rgba(23,195,178,.3)' : 'rgba(13,34,51,.1)'};padding:9px;color:${isSel ? '#0b8478' : '#5a7180'};text-decoration:none;font-family:'Inter',sans-serif;font-weight:600;font-size:12px">
+        Open in ${esc(o.partner)} <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </a>
+    </div>`;
       }).join('');
       modalEl.innerHTML = `
     <div data-action="close-modal" style="position:fixed;inset:0;z-index:90;background:rgba(4,10,16,.75);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:24px">
